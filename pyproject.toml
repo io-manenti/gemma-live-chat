@@ -1,0 +1,111 @@
+[project]
+name = "live-chat-ai"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "python-fasthtml>=0.12.36",
+    "ruff>=0.14.10",
+    "sqlite-utils>=3.39",
+    "uvicorn>=0.40.0",
+    "httpx>=0.27.0",
+    "langgraph>=0.0.10,<0.1.0",
+    "langchain>=0.1.0,<0.2.0",
+    "langchain-openai>=0.0.8,<0.1.0",
+    "langfuse>=2.0.0,<3.0.0",
+]
+
+[tool.ruff]
+# The Gold Standard Line Length: 88 (Black's default) or 120 (Enterprise standard).
+# We recommend 88 for better compatibility with split-screen editing.
+line-length = 120
+
+# Target the modern Python version you are using.
+target-version = "py311"
+
+# Exclude standard clutter
+exclude = [
+    ".bzr",
+    ".direnv",
+    ".eggs",
+    ".git",
+    ".git-rewrite",
+    ".hg",
+    ".ipynb_checkpoints",
+    ".mypy_cache",
+    ".nox",
+    ".pants.d",
+    ".pyenv",
+    ".pytest_cache",
+    ".pytype",
+    ".ruff_cache",
+    ".svn",
+    ".tox",
+    ".venv",
+    ".vscode",
+    "__pypackages__",
+    "_build",
+    "buck-out",
+    "build",
+    "dist",
+    "node_modules",
+    "site-packages",
+    "venv",
+]
+
+[tool.ruff.lint]
+# The "Gold Standard" Selection
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort imports
+    "N",    # pep8-naming
+    "UP",   # pyupgrade - modern syntax
+    "B",    # flake8-bugbear - catch bugs
+    "C4",   # flake8-comprehensions
+    "PERF", # performance anti-patterns
+    "SIM",  # flake8-simplify
+    "RUF",  # Ruff-specific rules
+    "PIE",  # unnecessary pass/duplicates
+    "RET",  # simplify returns
+]
+
+ignore = ["F403", "F405", "N802"]
+
+# Allow fix for all enabled rules (when `--fix`) is provided.
+fixable = ["ALL"]
+unfixable = []
+
+# Allow unused variables when underscore-prefixed.
+dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests often use assertions and naive datetimes
+"tests/**/*" = ["S101"]
+# Init files often contain unused imports for re-exporting
+"__init__.py" = ["F401"]
+
+[tool.ruff.lint.isort]
+# Configuration for import sorting
+known-first-party = ["src", "app"]
+# Establish strict sections
+section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
+
+[tool.ruff.lint.flake8-quotes]
+docstring-quotes = "double"
+inline-quotes = "double"
+
+[tool.ruff.lint.mccabe]
+# Flag overly complex functions
+max-complexity = 10
+
+[tool.ruff.format]
+# The Black Style
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+# Enable auto-formatting of code examples in docstrings
+docstring-code-format = true

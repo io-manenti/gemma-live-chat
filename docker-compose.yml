@@ -1,0 +1,84 @@
+# Docker Compose para o Live Chat AI com Langfuse Local
+#
+# Serviços:
+#   - langfuse: Servidor de telemetria Langfuse (UI em http://localhost:3000)
+#   - postgres: Banco de dados PostgreSQL para o Langfuse
+#   - chat-app: A aplicação live-chat-ai (UI em http://localhost:5001)
+#
+# Uso:
+#   docker compose up -d        # Iniciar todos os serviços
+#   docker compose down         # Parar todos os serviços
+#   docker compose logs -f      # Ver logs
+
+services:
+  # Banco de Dados PostgreSQL para o Langfuse
+  postgres:
+    image: postgres:15-alpine
+    container_name: langfuse-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-langfuse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-langfuse_local_password}
+      POSTGRES_DB: ${POSTGRES_DB:-langfuse}
+    volumes:
+      - langfuse-data-v2:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-langfuse}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Servidor de Telemetria Langfuse v2 (estável, compatível com SDK v2)
+  langfuse:
+    image: langfuse/langfuse:2
+    container_name: langfuse-server
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-langfuse}:${POSTGRES_PASSWORD:-langfuse_local_password}@postgres:5432/${POSTGRES_DB:-langfuse}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-7bfba221860fe2afc999044a1b1c414c}
+      SALT: ${SALT:-7bfba221860fe2afc999044a1b1c414c}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-32ca36aef46995efc000f9bc3c09f42e3faa397c41cd12e270677bf757dee967}
+      TELEMETRY_ENABLED: "false"
+      # Configuração para Inicialização Automática (Moment Zero)
+      LANGFUSE_INIT_ORG_ID: "my-org"
+      LANGFUSE_INIT_ORG_NAME: "My Org"
+      LANGFUSE_INIT_PROJECT_ID: "my-project"
+      LANGFUSE_INIT_PROJECT_NAME: "Default"
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-bb69a640-a6ed-4d3c-b967-12469f0052c9}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-f932b98f-766e-4f28-a746-4128c0d3d289}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-admin@example.com}
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-admin123}
+      # Permitir cadastro para o primeiro usuário
+      AUTH_DISABLE_SIGNUP: "false"
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  # Aplicação Live Chat AI
+  chat-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: live-chat-ai
+    environment:
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-bb69a640-a6ed-4d3c-b967-12469f0052c9}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-f932b98f-766e-4f28-a746-4128c0d3d289}
+      LANGFUSE_HOST: http://langfuse:3000
+    volumes:
+      - ./database:/app/database
+    ports:
+      - "5002:5001"
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:5001/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      - langfuse
+    restart: unless-stopped
+
+volumes:
+  langfuse-data-v2:
